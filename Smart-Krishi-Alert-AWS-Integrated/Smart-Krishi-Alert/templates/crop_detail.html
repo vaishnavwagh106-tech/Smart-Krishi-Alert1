@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}{{ crop.crop_name }} profile | Smart Krishi Alert{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{{ url_for('dashboard') }}">Overview</a><span>/</span> {{ crop.crop_name }}</div>
+<section class="crop-detail-hero"><div><div class="eyebrow">MY FARM / CROP PROFILE</div><h1>{{ crop.icon }} {{ crop.crop_name }}</h1><p>{{ crop.season }} growing season • Your individual crop record</p></div><div class="crop-age"><strong>{{ crop.days_after_sowing if crop.days_after_sowing is not none else '—' }}</strong><span>DAYS AFTER SOWING / TRANSPLANTING</span></div></section>
+<div class="detail-grid">
+<section class="panel detail-panel">
+  <div class="section-heading"><div><div class="eyebrow">CROP RECORD</div><h2>Growing information</h2></div></div>
+  <form method="POST" action="{{ url_for('update_crop', crop_id=crop.id) }}" class="detail-form">
+    <label>Sowing / transplanting date<input type="date" name="sowing_date" value="{{ crop.sowing_date or '' }}" max="{{ current_year }}-12-31"></label>
+    <label>Crop variety<input type="text" name="variety" value="{{ crop.variety or '' }}" placeholder="Enter variety, if known"></label>
+    <label>Observed growth stage<select name="growth_stage"><option value="Not specified" {% if crop.growth_stage == 'Not specified' %}selected{% endif %}>Not specified</option>{% for stage in stages %}<option value="{{ stage }}" {% if crop.growth_stage == stage %}selected{% endif %}>{{ stage }}</option>{% endfor %}</select></label>
+    <label>Soil type<select name="soil_type"><option value="">Select soil type</option>{% for soil in ['Black / regur','Clay','Clay loam','Loam','Sandy','Sandy loam','Red soil','Laterite','Other / not sure'] %}<option value="{{ soil }}" {% if crop.soil_type == soil %}selected{% endif %}>{{ soil }}</option>{% endfor %}</select></label>
+    <label>Irrigation method<select name="irrigation_method"><option value="">Select irrigation method</option>{% for method in ['Rainfed','Flood / furrow','Drip','Sprinkler','Basin','Other / not sure'] %}<option value="{{ method }}" {% if crop.irrigation_method == method %}selected{% endif %}>{{ method }}</option>{% endfor %}</select></label>
+    <label>What are you observing in the field?<textarea name="observed_condition" rows="3" placeholder="Example: leaves turning yellow in one corner; no visible symptoms; standing water after rain">{{ crop.observed_condition or '' }}</textarea></label>
+    <button class="primary-btn" type="submit">Save crop information</button>
+  </form>
+  <div class="info-note"><b>How crop age is used</b><p>Days after sowing is calculated from your date. It is not treated as proof of growth stage. Confirm the stage by looking at the plants; variety and local conditions can change crop development.</p></div>
+  <form method="POST" action="{{ url_for('delete_crop', crop_id=crop.id) }}" onsubmit="return confirm('Remove this crop profile?')"><button class="danger-link" type="submit">Remove crop from my farm</button></form>
+</section>
+<section class="panel detail-panel aws-photo-panel">
+  <div class="eyebrow">OPTIONAL AWS STORAGE</div><h2>Crop field photos</h2>
+  {% if aws_s3_enabled %}
+    <p class="muted">Upload JPG, PNG or WEBP field photos (maximum 5 MB). Photos are stored privately in your configured Amazon S3 bucket.</p>
+    <form method="POST" enctype="multipart/form-data" action="{{ url_for('upload_crop_photo_route', crop_id=crop.id) }}" class="detail-form">
+      <label>Choose crop photo<input type="file" name="crop_photo" accept="image/jpeg,image/png,image/webp" required></label>
+      <button class="primary-btn" type="submit">Upload photo to S3</button>
+    </form>
+    {% if crop_photos %}<div class="aws-photo-grid">{% for photo in crop_photos %}<a href="{{ photo.url }}" target="_blank" rel="noopener"><img src="{{ photo.url }}" alt="Crop field photo" loading="lazy"></a>{% endfor %}</div>{% else %}<p class="form-hint">No photos uploaded for this crop yet.</p>{% endif %}
+  {% else %}
+    <p class="muted">Amazon S3 photo storage is optional and not configured. All existing crop monitoring and advisory features remain available.</p>
+  {% endif %}
+</section>
+<section class="panel detail-panel">
+  <div class="eyebrow">SMART CROP PROTECTION</div><h2>Personalized field advisory</h2>
+  <p class="muted">Uses your crop record and available current / forecast weather. These are screening prompts, not a confirmed diagnosis.</p>
+  {% if weather %}<div class="mini-weather"><strong>{{ weather.temperature if weather.temperature is not none else '—' }}°C</strong><span>{{ weather.description }} · Humidity {{ weather.humidity if weather.humidity is not none else '—' }}%</span></div>
+    {% if weather.forecast %}<div class="forecast-strip"><b>Next {{ weather.forecast|length }} forecast days</b><div class="forecast-items">{% for day in weather.forecast %}<div class="forecast-day"><small>{{ day.date or ('Day ' ~ loop.index) }}</small><strong>{{ day.max_temperature if day.max_temperature is not none else '—' }}° / {{ day.min_temperature if day.min_temperature is not none else '—' }}°</strong><span>Rain {{ day.precipitation if day.precipitation is not none else '—' }}%</span></div>{% endfor %}</div></div>{% else %}<div class="info-note"><b>Forecast unavailable</b><p>Showing current conditions only. Check that your Google Weather API project has forecast access enabled.</p></div>{% endif %}
+  {% elif weather_error %}<div class="alert-item watch"><b>Weather unavailable</b><p>{{ weather_error }}</p></div>{% else %}<div class="empty-state compact"><p>Add your farm location on the overview page to use weather-linked screening. Crop-stage guidance is still shown below.</p></div>{% endif %}
+  {% for alert in alerts %}<article class="advisory-card {{ alert.level }}"><div class="advisory-heading"><span>{{ 'FIELD NOTE' if alert.level == 'info' else 'WEATHER WATCH' }}</span><b>{{ alert.title }}</b></div><p><strong>Why it matters:</strong> {{ alert.why }}</p><p><strong>What to do:</strong> {{ alert.action }}</p><p><strong>When:</strong> {{ alert.when }}</p>{% if alert.profile_context %}<small>{{ alert.profile_context }}</small>{% endif %}</article>{% endfor %}
+  <div class="info-note"><b>Important</b><p>Weather signals cannot confirm a pest or disease. Before applying pesticides or changing fertilizer / irrigation quantities, verify the issue with a current district advisory or your local KVK / agriculture officer.</p></div>
+</section></div>
+{% endblock %}

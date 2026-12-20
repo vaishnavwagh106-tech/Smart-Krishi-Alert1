@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}Field guides | Smart Krishi Alert{% endblock %}
+{% block content %}
+<section class="welcome-row"><div><div class="eyebrow">FIELD KNOWLEDGE / LEARNING LIBRARY</div><h1>Practical field guides</h1><p class="subheading">Use these checklists to observe and manage your farm more systematically.</p></div></section>
+<div class="activity-grid">{% for guide in guides %}<article class="activity-card"><img src="{{ guide.image }}" alt="{{ guide.title }}" loading="lazy"><div class="activity-content"><span class="source-pill">{{ guide.category }}</span><h2>{{ guide.title }}</h2><p>{{ guide.description }}</p><h3>Steps to follow</h3><ol>{% for step in guide.steps %}<li>{{ step }}</li>{% endfor %}</ol></div></article>{% endfor %}</div>
+{% endblock %}

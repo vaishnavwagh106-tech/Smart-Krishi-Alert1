@@ -1,0 +1,30 @@
+
+{% extends 'base.html' %}
+{% block title %}Login | Smart Krishi Alert{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+    <div class="auth-icon">🌱</div>
+    <h1>Welcome Back</h1>
+    <p>Sign in to access your Smart Krishi farming dashboard.</p>
+
+    <form method="POST">
+        <label>Email Address</label>
+        <input type="email" name="email"
+               placeholder="Enter your email" required>
+
+        <label>Password</label>
+        <input type="password" name="password"
+               placeholder="Enter your password" required>
+
+        <button type="submit" class="primary-btn">
+            Login to Dashboard →
+        </button>
+    </form>
+
+    <p class="auth-footer">
+        Don't have an account?
+        <a href="{{ url_for('register') }}">Create Account</a>
+    </p>
+</div>
+{% endblock %}
